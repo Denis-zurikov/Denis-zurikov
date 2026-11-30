@@ -8,7 +8,7 @@
 
 </div>
 
-### `01 / ACTIVITY`
+<img width="100%" src="./assets/activity.svg" alt="01 / Activity"/>
 
 <div align="center">
 
@@ -18,7 +18,7 @@
 
 </div>
 
-### `02 / CONTRIBUTIONS`
+<img width="100%" src="./assets/contributions.svg" alt="02 / Contributions"/>
 
 <div align="center">
 
