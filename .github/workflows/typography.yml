@@ -1,0 +1,50 @@
+name: Profile typography
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/typography.yml'
+permissions:
+  contents: write
+jobs:
+  typography:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install fonttools
+          curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/Unbounded%5Bwght%5D.ttf' -o /tmp/unbounded.ttf
+          python - <<'PY'
+          from fontTools.ttLib import TTFont
+          from fontTools.varLib.instancer import instantiateVariableFont
+          from fontTools.pens.svgPathPen import SVGPathPen
+          from pathlib import Path
+          import re
+          font=instantiateVariableFont(TTFont('/tmp/unbounded.ttf'),{'wght':800})
+          glyphs=font.getGlyphSet()
+          cmap=font.getBestCmap()
+          def word(s,x,y,size,color):
+              scale=size/font['head'].unitsPerEm
+              paths=[]
+              for ch in s:
+                  g=glyphs[cmap[ord(ch)]]
+                  pen=SVGPathPen(glyphs)
+                  g.draw(pen)
+                  paths.append(f'<path fill="{color if ch!="." else "#b5ff00"}" transform="translate({x} {y}) scale({scale} {-scale})" d="{pen.getCommands()}"/>')
+                  x+=g.width*scale
+              return ''.join(paths)
+          p=Path('assets/header.svg')
+          svg=p.read_text()
+          svg=re.sub(r'<text x="30" y="125".*?</text>',word('zurikoff.',30,125,55,'#f0f6fc'),svg)
+          p.write_text(svg)
+          for name,label in [('activity','01 / ACTIVITY'),('contributions','02 / CONTRIBUTIONS')]:
+              Path(f'assets/{name}.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="42" viewBox="0 0 800 42">'+word(label,0,29,20,'#b5ff00')+'</svg>')
+          p=Path('README.md')
+          s=p.read_text().replace('### `01 / ACTIVITY`','<img width="100%" src="./assets/activity.svg" alt="01 / Activity"/>').replace('### `02 / CONTRIBUTIONS`','<img width="100%" src="./assets/contributions.svg" alt="02 / Contributions"/>')
+          p.write_text(s)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets README.md
+          git diff --cached --quiet || git commit -m 'Render profile headings in Unbounded'
+          git push
